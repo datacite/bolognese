@@ -7,6 +7,32 @@ describe Bolognese::Metadata, vcr: true do
 
   subject { Bolognese::Metadata.new(input: input) }
 
+  context "bibliographic types in citation exports" do
+    [
+      ["Book", "Text", "book", "book"],
+      ["BookChapter", "Text", "chapter", "inbook"],
+      ["Collection", "Text", "article", "misc"],
+      ["Book", "JournalArticle", "article-journal", "article"]
+    ].each do |general, label, csl_type, bibtex_type|
+      it "exports #{general} with free-text type #{label}", :aggregate_failures do
+        xml = <<~XML
+          <resource xmlns="http://datacite.org/schema/kernel-4">
+            <identifier identifierType="DOI">10.12345/example</identifier>
+            <creators><creator><creatorName nameType="Organizational">Example Press</creatorName></creator></creators>
+            <titles><title>Example work</title></titles>
+            <publisher>Example Press</publisher>
+            <publicationYear>2024</publicationYear>
+            <resourceType resourceTypeGeneral="#{general}">#{label}</resourceType>
+          </resource>
+        XML
+        metadata = Bolognese::Metadata.new(input: xml, from: "datacite")
+
+        expect(JSON.parse(metadata.citeproc).fetch("type")).to eq(csl_type)
+        expect(BibTeX.parse(metadata.bibtex).to_a(quotes: "").first.fetch(:bibtex_type).to_s).to eq(bibtex_type)
+      end
+    end
+  end
+
   context "get datacite raw" do
     it "BlogPosting" do
       input = fixture_path + 'datacite.xml'
