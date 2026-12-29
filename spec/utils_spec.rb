@@ -543,6 +543,25 @@ describe Bolognese::Utils do
       expect(response).to eq("rights"=>"Creative Commons Attribution Non Commercial 4.0 International", "rightsUri"=>"https://creativecommons.org/licenses/by-nc/4.0/legalcode", "rightsIdentifier"=>"cc-by-nc-4.0", "rightsIdentifierScheme"=>"SPDX", "schemeUri"=>"https://spdx.org/licenses/")
     end
 
+    it "identifies the Public Domain Mark from a rightsURI without an identifier" do
+      url = "https://creativecommons.org/publicdomain/mark/1.0/"
+      response = subject.hsh_to_spdx("rightsURI" => url, "lang" => "en")
+      expect(response).to eq(
+        "rights" => "Creative Commons Public Domain Mark 1.0 Universal",
+        "rightsUri" => url,
+        "rightsIdentifier" => "cc-pdm-1.0",
+        "rightsIdentifierScheme" => "SPDX",
+        "schemeUri" => "https://spdx.org/licenses/",
+        "lang" => "en"
+      )
+    end
+
+    it "normalizes a Public Domain Mark URL given as the rights text" do
+      response = subject.name_to_spdx("http://creativecommons.org/publicdomain/mark/1.0")
+      expect(response["rightsIdentifier"]).to eq("cc-pdm-1.0")
+      expect(response["rightsUri"]).to eq("https://creativecommons.org/publicdomain/mark/1.0/")
+    end
+
     it "hsh_to_spdx not found" do
       hsh = { "rightsURI" => "info:eu-repo/semantics/openAccess" }
       response = subject.hsh_to_spdx(hsh)

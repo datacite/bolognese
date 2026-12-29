@@ -44,6 +44,7 @@ module Bolognese
       "https://creativecommons.org/licenses/by-nc-nd/3.0" => "https://creativecommons.org/licenses/by-nc-nd/3.0/legalcode",
       "https://creativecommons.org/licenses/by-nc-nd/4.0" => "https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode",
       "https://creativecommons.org/licenses/publicdomain" => "https://creativecommons.org/licenses/publicdomain/",
+      "https://creativecommons.org/publicdomain/mark/1.0" => "https://creativecommons.org/publicdomain/mark/1.0/",
       "https://creativecommons.org/publicdomain/zero/1.0" => "https://creativecommons.org/publicdomain/zero/1.0/legalcode",
     }
 
@@ -1293,7 +1294,7 @@ module Bolognese
     end
 
     def name_to_spdx(name)
-      spdx = resource_json(:spdx).fetch("licenses")
+      spdx = spdx_licenses
       license = spdx.find { |l| l["name"] == name || l["licenseId"] == name || l["seeAlso"].first == normalize_cc_url(name) }
 
       if license
@@ -1309,7 +1310,7 @@ module Bolognese
     end
 
     def hsh_to_spdx(hsh)
-      spdx = resource_json(:spdx).fetch("licenses")
+      spdx = spdx_licenses
       license = spdx.find { |l| l["licenseId"].casecmp?(hsh["rightsIdentifier"]) || l["seeAlso"].first == normalize_cc_url(hsh["rightsURI"]) || l["name"] == hsh["rights"] || l["seeAlso"].first == normalize_cc_url(hsh["rights"]) }
 
       if license
@@ -1408,6 +1409,15 @@ module Bolognese
     end
 
     private
+
+    def spdx_licenses
+      # SPDX added CC-PDM-1.0 in 3.26, after the bundled 3.9 list.
+      resource_json(:spdx).fetch("licenses") + [{
+        "licenseId" => "CC-PDM-1.0",
+        "name" => "Creative Commons Public Domain Mark 1.0 Universal",
+        "seeAlso" => ["https://creativecommons.org/publicdomain/mark/1.0/"]
+      }]
+    end
 
     def normalize_uri_with_path_cleanup(uri)
       normalized_uri = uri.normalize
